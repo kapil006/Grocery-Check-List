@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#075E54">
+<title>Grocery Tick Chart</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:#ECE5DD;min-height:100vh;padding-bottom:88px}
+
+/* ── HEADER ── */
+.hdr{background:#075E54;color:#fff;padding:12px 14px 0;position:sticky;top:0;z-index:30}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hdr-title{font-size:17px;font-weight:700}
+.hdr-sub{font-size:11px;opacity:.75;margin-top:1px}
+.hdr-nums{text-align:right}
+.hdr-big{font-size:24px;font-weight:700;line-height:1}
+.hdr-sml{font-size:10px;opacity:.7}
+.prog{background:rgba(255,255,255,.22);border-radius:20px;height:5px;overflow:hidden;margin-bottom:10px}
+.prog-fill{background:#25D366;height:100%;border-radius:20px;transition:width .35s}
+.tabs{display:flex;gap:2px;background:rgba(0,0,0,.15);border-radius:20px 20px 0 0;padding:4px 4px 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;font-size:11px;font-weight:600;padding:6px 12px;border:none;border-radius:14px 14px 0 0;background:transparent;color:rgba(255,255,255,.65);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab.active{background:#ECE5DD;color:#075E54}
+
+/* ── PAGES ── */
+.page{display:none;padding:8px 8px 0}
+.page.show{display:block}
+
+/* ── DAILY HERO ── */
+.daily-hero{background:linear-gradient(135deg,#075E54,#128C7E);border-radius:14px;padding:14px;margin-bottom:8px;color:#fff}
+.dh-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.dh-title{font-size:15px;font-weight:700}
+.dh-sub{font-size:11px;opacity:.8;margin-top:2px}
+.edit-btn{flex-shrink:0;background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.35);color:#fff;font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px;cursor:pointer;white-space:nowrap}
+.edit-btn.active-edit{background:#25D366;border-color:#25D366}
+
+/* daily grid */
+.daily-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+.dc{background:rgba(255,255,255,.15);border-radius:10px;padding:10px 8px 8px;text-align:center;cursor:pointer;transition:all .14s;border:2px solid transparent;position:relative;min-height:70px}
+.dc:active{transform:scale(.92)}
+.dc.ticked{background:rgba(37,211,102,.25);border-color:#25D366}
+.dc-icon{font-size:20px;margin-bottom:3px}
+.dc-name{font-size:11px;font-weight:600;color:#fff;line-height:1.3}
+.dc-status{font-size:9px;margin-top:3px;height:12px;color:rgba(255,255,255,.4)}
+.dc.ticked .dc-status{color:#25D366;font-weight:700}
+
+/* remove button on card */
+.dc-remove{display:none;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#ef4444;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;cursor:pointer;z-index:2}
+.edit-mode .dc-remove{display:block}
+.edit-mode .dc{cursor:default;transform:none!important}
+.edit-mode .dc:active{transform:none}
+
+/* progress */
+.d-prog-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.d-prog-wrap{flex:1;background:rgba(255,255,255,.2);border-radius:20px;height:5px}
+.d-prog-fill{background:#25D366;height:100%;border-radius:20px;transition:width .3s}
+.d-prog-lbl{font-size:11px;color:rgba(255,255,255,.85);white-space:nowrap}
+
+/* ── ADD PANEL ── */
+.add-panel{display:none;background:#fff;border-radius:14px;margin-bottom:8px;overflow:hidden}
+.add-panel.show{display:block}
+.add-panel-hdr{background:#f0f9f4;padding:12px 14px 10px;border-bottom:1px solid #e5e7eb}
+.add-panel-title{font-size:13px;font-weight:700;color:#075E54;margin-bottom:8px}
+
+/* custom input */
+.custom-row{display:flex;gap:6px;margin-bottom:10px}
+.custom-inp{flex:1;border:1.5px solid #d1d5db;border-radius:10px;padding:9px 12px;font-size:13px;font-family:inherit;outline:none;color:#111}
+.custom-inp:focus{border-color:#25D366}
+.add-custom-btn{background:#25D366;border:none;color:#fff;font-size:13px;font-weight:600;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.add-custom-btn:active{transform:scale(.95)}
+
+/* pick from list */
+.pick-label{font-size:11px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.pick-search{width:100%;border:1.5px solid #d1d5db;border-radius:10px;padding:8px 12px;font-size:13px;font-family:inherit;outline:none;color:#111;margin-bottom:6px}
+.pick-search:focus{border-color:#25D366}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-height:180px;overflow-y:auto;padding:4px}
+.pick-chip{background:#f3f4f6;border-radius:8px;padding:6px 4px;text-align:center;font-size:10px;color:#374151;cursor:pointer;transition:all .12s;border:1.5px solid transparent}
+.pick-chip:active{transform:scale(.92)}
+.pick-chip.already{background:#E8F8ED;border-color:#25D366;color:#15803d}
+.pick-chip.already::after{content:" ✓";font-size:9px}
+
+/* ── CATEGORY GRIDS ── */
+.sec-blk{margin-bottom:8px}
+.sec-hdr{display:flex;align-items:center;gap:5px;padding:8px 4px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#075E54}
+.sec-hdr-c{font-size:10px;font-weight:400;color:#bbb;margin-left:auto}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.chip{background:#fff;border-radius:10px;padding:8px 4px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .14s;text-align:center;min-height:54px;border:2px solid transparent;position:relative}
+.chip:active{transform:scale(.91)}
+.chip.ticked{background:#E8F8ED;border-color:#25D366}
+.chip.ticked .cn{color:#999;text-decoration:line-through}
+.cs{font-size:14px;height:18px;line-height:18px;margin-bottom:2px}
+.chip:not(.ticked) .cs::after{content:"○";color:#ddd}
+.chip.ticked .cs::after{content:"✓";color:#25D366;font-weight:700}
+.cn{font-size:10px;color:#222;line-height:1.3;word-break:break-word}
+.cd{position:absolute;top:3px;right:4px;width:5px;height:5px;background:#f59e0b;border-radius:50%}
+
+/* ── TICKED PAGE ── */
+.empty{text-align:center;padding:40px 16px;color:#aaa;font-size:13px;line-height:1.6}
+
+/* ── DONE BANNER ── */
+.done-msg{background:#25D366;color:#fff;text-align:center;padding:10px;font-size:13px;font-weight:600;margin:6px 8px;border-radius:12px;display:none}
+.done-msg.show{display:block}
+
+/* ── BOTTOM ── */
+.btm{position:fixed;bottom:0;left:0;right:0;background:#075E54;padding:10px 14px max(10px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
+.btm-info{flex:1}
+.btm-lbl{font-size:10px;color:rgba(255,255,255,.7);margin-bottom:3px}
+.btm-bar{background:rgba(255,255,255,.2);border-radius:20px;height:7px;overflow:hidden}
+.btm-fill{background:#25D366;height:100%;border-radius:20px;transition:width .35s}
+.btm-pct{font-size:14px;font-weight:700;color:#fff;min-width:38px;text-align:right}
+.rst{background:rgba(255,255,255,.14);border:none;color:#fff;font-size:12px;padding:7px 12px;border-radius:20px;cursor:pointer}
+.rst:active{background:rgba(255,255,255,.25)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="hdr-title">🛒 Grocery Tick Chart</div>
+      <div class="hdr-sub">Tap any item to tick it as needed</div>
+    </div>
+    <div class="hdr-nums">
+      <div class="hdr-big" id="hBig">0</div>
+      <div class="hdr-sml" id="hSml">of 0 ticked</div>
+    </div>
+  </div>
+  <div class="prog"><div class="prog-fill" id="hProg" style="width:0%"></div></div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab(0,this)">⭐ Daily</button>
+    <button class="tab" onclick="showTab(1,this)">🥦 Vegetables</button>
+    <button class="tab" onclick="showTab(2,this)">🥛 Dairy</button>
+    <button class="tab" onclick="showTab(3,this)">🌶️ Spices</button>
+    <button class="tab" onclick="showTab(4,this)">🌾 Grains</button>
+    <button class="tab" onclick="showTab(5,this)">🥣 Breakfast</button>
+    <button class="tab" onclick="showTab(6,this)">🧴 Condiments</button>
+    <button class="tab" onclick="showTab(7,this)">🧹 Cleaning</button>
+    <button class="tab" onclick="showTab(8,this)">✓ Ticked</button>
+  </div>
+</div>
+
+<div id="doneBanner" class="done-msg">🎉 All items ticked! Happy shopping!</div>
+
+<div class="page show" id="p0"></div>
+<div class="page" id="p1"></div>
+<div class="page" id="p2"></div>
+<div class="page" id="p3"></div>
+<div class="page" id="p4"></div>
+<div class="page" id="p5"></div>
+<div class="page" id="p6"></div>
+<div class="page" id="p7"></div>
+<div class="page" id="p8"><div id="tickedContent" style="padding-top:4px"></div></div>
+
+<div class="btm">
+  <div class="btm-info">
+    <div class="btm-lbl" id="btmLbl">0 of 0 ticked</div>
+    <div class="btm-bar"><div class="btm-fill" id="btmFill" style="width:0%"></div></div>
+  </div>
+  <div class="btm-pct" id="btmPct">0%</div>
+  <button class="rst" onclick="resetAll()">↺ Reset</button>
+</div>
+
+<script>
+/* ── DEFAULT DAILY ITEMS ── */
+const DEFAULT_DAILY = [
+  {n:"Milk",i:"🥛"},{n:"Bread",i:"🍞"},{n:"Egg",i:"🥚"},
+  {n:"Onion",i:"🧅"},{n:"Tomatoes",i:"🍅"},{n:"Garlic",i:"🧄"},
+  {n:"Ginger",i:"🫚"},{n:"Potatoes",i:"🥔"},
+  {n:"Coriander leaves",i:"🌿"},{n:"Curry leaves",i:"🍃"},
+  {n:"Lemon",i:"🍋"},{n:"Salt",i:"🧂"},
+  {n:"Tea",i:"🍵"},{n:"Coffee",i:"☕"},
+];
+
+/* ── ALL GROCERY ITEMS (for pick-from-list) ── */
+const ALL_GROCERY = [
+  "Carrot","Garlic","Ginger","Onion","Potatoes","Tomatoes","Spinach","Beet Root","Lemon",
+  "Cabbage","Curry leaves","Coriander leaves","Amla","Broccoli","Chili","Cucumbers",
+  "Mushrooms","Beans","Baby Corns","Capsicum",
+  "Milk","Butter","Ghee","Cheese","Paneer","Egg","Tea","Coffee","Sugar","Honey",
+  "Flour","Salt","Mustard Oil","Olive Oil","Pepper","Chilli Powder","Jeera Powder",
+  "Dhaniya Powder","Sambar Powder","Mustard Seeds","Jeera Seeds","Coriander Seeds",
+  "Methi","Clove","Whole Black Pepper","Turmeric Powder","Kaaram Powder","Garam Masala",
+  "Mixed Masala Powder","Hing Powder","Cardamom / Elaichi","Red Chili","Tamarind",
+  "Mustard Sauce","Tomato Ketchup","Pickles","Jam","Vinegar",
+  "Rice White","Brown Rice","Raggi","Rava","Maida","Poha",
+  "Tur Dal","Masoor Dal","Chana Dal","Mung Dal","Green Gram Dal","Raw Chana","Rajma","Green Pea","Raw Peanuts",
+  "Bread","Oats","Noodles","Maggies","Pasta","Cashew Nuts","Pea Nuts","Biscuits","Roasted Chana","Dry Fruit",
+  "Dishwasher Capsule","Dishwasher Liquid","Detergent Powder","Detergent Liquid","Comfort Liquid","Scrub Pad",
+  "Lysol","Kitchen Cleaner","Harpic","Hand Wash","Room Spray","Paper Towel","Tissue","Garbage Bags M&L"
+];
+
+/* ── CATEGORY PAGES ── */
+const CATS = [
+  {id:1,sections:[
+    {t:"🥦 Fresh vegetables",items:["Carrot","Onion","Potatoes","Tomatoes","Spinach","Beet Root","Cabbage","Curry leaves","Coriander leaves","Amla","Broccoli","Chili","Cucumbers","Mushrooms","Beans","Baby Corns","Capsicum","Lemon","Ginger","Garlic"]},
+  ]},
+  {id:2,sections:[
+    {t:"🥛 Milk & dairy",items:["Milk","Paneer","Butter","Ghee","Cheese"]},
+    {t:"🥚 Eggs",items:["Egg"]},
+    {t:"☕ Beverages",items:["Tea","Coffee","Sugar","Honey"]},
+  ]},
+  {id:3,sections:[
+    {t:"🌿 Whole spices & seeds",items:["Mustard Seeds","Jeera Seeds","Coriander Seeds","Methi","Clove","Whole Black Pepper","Cardamom / Elaichi","Red Chili","Tamarind"]},
+    {t:"🌶️ Spice powders",items:["Turmeric Powder","Chilli Powder","Jeera Powder","Dhaniya Powder","Sambar Powder","Garam Masala","Kaaram Powder","Mixed Masala Powder","Hing Powder","Pepper"]},
+    {t:"🛢️ Oils",items:["Mustard Oil","Olive Oil"]},
+    {t:"🧂 Salt & flour base",items:["Salt","Flour","Maida","Rava"]},
+  ]},
+  {id:4,sections:[
+    {t:"🍚 Rice & grains",items:["Rice White","Brown Rice","Raggi","Poha"]},
+    {t:"🫘 Lentils & pulses",items:["Tur Dal","Masoor Dal","Chana Dal","Mung Dal","Green Gram Dal","Raw Chana","Rajma","Green Pea","Raw Peanuts"]},
+  ]},
+  {id:5,sections:[
+    {t:"🍳 Breakfast staples",items:["Bread","Egg","Oats","Noodles","Maggies","Pasta"]},
+    {t:"🥜 Nuts & dry fruits",items:["Cashew Nuts","Pea Nuts","Roasted Chana","Dry Fruit"]},
+    {t:"🍪 Packaged snacks",items:["Biscuits","Maggies","Noodles"]},
+  ]},
+  {id:6,sections:[
+    {t:"🍯 Spreads & jams",items:["Honey","Jam","Pickles"]},
+    {t:"🥫 Sauces & condiments",items:["Mustard Sauce","Tomato Ketchup","Vinegar","Tamarind"]},
+  ]},
+  {id:7,sections:[
+    {t:"🍽️ Dishwashing & laundry",items:["Dishwasher Capsule","Dishwasher Liquid","Detergent Powder","Detergent Liquid","Comfort Liquid","Scrub Pad"]},
+    {t:"🏠 Home & hygiene",items:["Lysol","Kitchen Cleaner","Harpic","Hand Wash","Room Spray","Paper Towel","Tissue","Garbage Bags M&L"]},
+  ]},
+];
+
+/* ── STATE ── */
+let state = {};
+function loadState(){
+  try{ return JSON.parse(localStorage.getItem("gv4")||"{}"); }catch{ return {}; }
+}
+function save(){ try{ localStorage.setItem("gv4",JSON.stringify(state)); }catch{} }
+
+function getDaily(){ return state.dailyItems || DEFAULT_DAILY.map(d=>({...d})); }
+function setDaily(arr){ state.dailyItems = arr; save(); }
+function getTicked(){ return state.ticked || {}; }
+function setTick(name, val){ if(!state.ticked) state.ticked={}; state.ticked[name]=val; save(); }
+
+/* ── HELPERS ── */
+function sid(s){ return s.replace(/[^a-zA-Z0-9]/g,"_"); }
+function esc(s){ return s.replace(/\\/g,"\\\\").replace(/'/g,"\\'"); }
+
+function emojiForName(name){
+  const map={"Milk":"🥛","Bread":"🍞","Egg":"🥚","Onion":"🧅","Tomatoes":"🍅","Garlic":"🧄",
+    "Ginger":"🫚","Potatoes":"🥔","Coriander leaves":"🌿","Curry leaves":"🍃","Lemon":"🍋",
+    "Salt":"🧂","Tea":"🍵","Coffee":"☕","Sugar":"🍬","Honey":"🍯","Butter":"🧈","Ghee":"🫙",
+    "Cheese":"🧀","Paneer":"🫙","Rice White":"🍚","Brown Rice":"🍚","Oats":"🥣","Flour":"🌾"};
+  return map[name]||"🛒";
+}
+
+/* all unique items for total */
+const ALL_ITEMS = new Set(ALL_GROCERY);
+function allTicked(){ return Object.values(getTicked()).filter(Boolean).length; }
+function totalCount(){ return ALL_ITEMS.size; }
+
+/* ── TOGGLE TICK ── */
+function toggle(name){
+  const t = getTicked();
+  setTick(name, !t[name]);
+  document.querySelectorAll('[data-n="'+sid(name)+'"]').forEach(el=>{
+    el.className = "chip"+((getTicked()[name])?" ticked":"");
+  });
+  const dc = document.getElementById("dc_"+sid(name));
+  if(dc){
+    dc.className="dc"+((getTicked()[name])?" ticked":"");
+    dc.querySelector(".dc-status").textContent=getTicked()[name]?"✓ Need to buy":"tap to tick";
+  }
+  updateStats();
+  if(currentTab===8) renderTicked();
+}
+
+/* ── DAILY PAGE ── */
+let editMode = false;
+
+function buildDailyPage(){
+  const daily = getDaily();
+  const ticked = getTicked();
+  const dailyNames = new Set(daily.map(d=>d.n));
+
+  let cards = "";
+  daily.forEach(d=>{
+    cards += `<div class="dc${ticked[d.n]?" ticked":""}" id="dc_${sid(d.n)}" onclick="${editMode?'':("toggle('"+esc(d.n)+"')")}">
+      <div class="dc-remove" onclick="removeDaily(event,'${esc(d.n)}')">✕</div>
+      <div class="dc-icon">${d.i}</div>
+      <div class="dc-name">${d.n}</div>
+      <div class="dc-status">${ticked[d.n]?"✓ Need to buy":"tap to tick"}</div>
+    </div>`;
+  });
+
+  // pick-from-list chips
+  let pickChips = "";
+  ALL_GROCERY.forEach(name=>{
+    const already = dailyNames.has(name);
+    pickChips += `<div class="pick-chip${already?" already":""}" id="pc_${sid(name)}" onclick="pickItem('${esc(name)}')">${name}</div>`;
+  });
+
+  document.getElementById("p0").innerHTML = `
+  <div style="padding:4px 0">
+    <div class="daily-hero${editMode?" edit-mode":""}">
+      <div class="dh-row">
+        <div>
+          <div class="dh-title">⭐ Daily Needs</div>
+          <div class="dh-sub">Tap to tick · Customise your daily list below</div>
+        </div>
+        <button class="edit-btn${editMode?" active-edit":""}" onclick="toggleEditMode()">${editMode?"✓ Done":"✏️ Edit"}</button>
+      </div>
+
+      <div class="daily-grid" id="dailyGrid">${cards}</div>
+
+      <div class="d-prog-row">
+        <div class="d-prog-wrap"><div class="d-prog-fill" id="dpf" style="width:${daily.length?Math.round(daily.filter(d=>ticked[d.n]).length/daily.length*100):0}%"></div></div>
+        <div class="d-prog-lbl" id="dpl">${daily.filter(d=>ticked[d.n]).length}/${daily.length} ticked</div>
+      </div>
+    </div>
+
+    <!-- ADD PANEL -->
+    <div class="add-panel${editMode?" show":""}" id="addPanel">
+      <div class="add-panel-hdr">
+        <div class="add-panel-title">➕ Add to daily needs</div>
+
+        <div class="custom-row">
+          <input class="custom-inp" id="customInp" type="text" placeholder="Type any item name…" maxlength="40">
+          <button class="add-custom-btn" onclick="addCustomItem()">Add</button>
+        </div>
+
+        <div class="pick-label">Or pick from your grocery list</div>
+        <input class="pick-search" id="pickSearch" type="text" placeholder="Search items…" oninput="filterPick()" autocomplete="off">
+      </div>
+      <div style="padding:8px">
+        <div class="pick-grid" id="pickGrid">${pickChips}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleEditMode(){
+  editMode = !editMode;
+  buildDailyPage();
+}
+
+function removeDaily(e, name){
+  e.stopPropagation();
+  const daily = getDaily().filter(d=>d.n !== name);
+  setDaily(daily);
+  buildDailyPage();
+  updateStats();
+}
+
+function pickItem(name){
+  const daily = getDaily();
+  const exists = daily.some(d=>d.n===name);
+  if(exists){
+    // remove it
+    setDaily(daily.filter(d=>d.n!==name));
+  } else {
+    // add it
+    daily.push({n:name, i:emojiForName(name)});
+    setDaily(daily);
+  }
+  buildDailyPage();
+  updateStats();
+}
+
+function addCustomItem(){
+  const inp = document.getElementById("customInp");
+  const name = inp.value.trim();
+  if(!name) return;
+  const daily = getDaily();
+  if(daily.some(d=>d.n.toLowerCase()===name.toLowerCase())){
+    inp.style.borderColor="#ef4444";
+    setTimeout(()=>inp.style.borderColor="",1200);
+    return;
+  }
+  daily.push({n:name, i:"🛒"});
+  setDaily(daily);
+  inp.value="";
+  buildDailyPage();
+  updateStats();
+}
+
+function filterPick(){
+  const q = document.getElementById("pickSearch").value.toLowerCase();
+  document.querySelectorAll(".pick-chip").forEach(el=>{
+    el.style.display = (!q || el.textContent.toLowerCase().includes(q)) ? "" : "none";
+  });
+}
+
+/* support Enter key on custom input */
+document.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && document.getElementById("customInp") && document.activeElement===document.getElementById("customInp")){
+    addCustomItem();
+  }
+});
+
+function updateDailyProg(){
+  const daily = getDaily();
+  const ticked = getTicked();
+  const n = daily.filter(d=>ticked[d.n]).length;
+  const el=document.getElementById("dpf");
+  const lbl=document.getElementById("dpl");
+  if(el) el.style.width=(daily.length?Math.round(n/daily.length*100):0)+"%";
+  if(lbl) lbl.textContent=n+"/"+daily.length+" ticked";
+}
+
+/* ── CATEGORY CHIPS ── */
+function chip(name){
+  const t = getTicked()[name];
+  const d = getDaily().some(x=>x.n===name);
+  return `<div class="chip${t?" ticked":""}" data-n="${sid(name)}" onclick="toggle('${esc(name)}')">
+    ${d?`<div class="cd"></div>`:""}
+    <div class="cs"></div>
+    <div class="cn">${name}</div>
+  </div>`;
+}
+
+function buildCat(cat){
+  const pg = document.getElementById("p"+cat.id);
+  let html = "";
+  cat.sections.forEach(sec=>{
+    const seen=new Set();
+    const items=sec.items.filter(i=>{if(seen.has(i))return false;seen.add(i);return true;});
+    html+=`<div class="sec-blk"><div class="sec-hdr">${sec.t}<span class="sec-hdr-c">${items.length}</span></div>
+      <div class="grid3">${items.map(chip).join("")}</div></div>`;
+  });
+  pg.innerHTML=`<div style="padding:4px 0">${html}</div>`;
+}
+
+function renderTicked(){
+  const names=[...ALL_ITEMS].filter(n=>getTicked()[n]);
+  const pg=document.getElementById("tickedContent");
+  if(!names.length){ pg.innerHTML=`<div class="empty">Nothing ticked yet.<br>Go to any tab and tap items<br>to mark them as needed.</div>`; return; }
+  pg.innerHTML=`<div class="sec-blk">
+    <div class="sec-hdr">✓ Ticked items<span class="sec-hdr-c">${names.length}</span></div>
+    <div class="grid3">${names.map(chip).join("")}</div>
+  </div>`;
+}
+
+/* ── STATS ── */
+function updateStats(){
+  const n=allTicked(), tot=totalCount(), pct=tot?Math.round(n/tot*100):0;
+  document.getElementById("hBig").textContent=n;
+  document.getElementById("hSml").textContent="of "+tot+" ticked";
+  document.getElementById("hProg").style.width=pct+"%";
+  document.getElementById("btmLbl").textContent=n+" of "+tot+" ticked";
+  document.getElementById("btmFill").style.width=pct+"%";
+  document.getElementById("btmPct").textContent=pct+"%";
+  document.getElementById("doneBanner").className="done-msg"+(n===tot&&tot>0?" show":"");
+  updateDailyProg();
+}
+
+/* ── TAB ── */
+let currentTab=0;
+function showTab(idx,btn){
+  currentTab=idx;
+  document.querySelectorAll(".page").forEach((p,i)=>p.className="page"+(i===idx?" show":""));
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  btn.scrollIntoView({behavior:"smooth",block:"nearest",inline:"center"});
+  if(idx===8) renderTicked();
+}
+
+/* ── RESET ── */
+function resetAll(){
+  if(!confirm("Reset all ticks? Your daily list will stay as is."))return;
+  state.ticked={};save();
+  document.querySelectorAll(".chip").forEach(el=>el.className="chip");
+  buildDailyPage();updateStats();
+  if(currentTab===8) renderTicked();
+}
+
+/* ── INIT ── */
+state = loadState();
+buildDailyPage();
+CATS.forEach(c=>buildCat(c));
+updateStats();
+</script>
+</body>
+</html>
